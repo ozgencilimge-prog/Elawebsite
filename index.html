@@ -113,7 +113,14 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .wrow:hover{background:#fff6ea}
 .wrow .we{font-size:38px;line-height:1;text-align:center}
 .wrow .trc{font-size:18px;font-weight:700}
-.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:24px}
+.wtoggle{display:flex;align-items:center;gap:14px;width:100%;padding:18px 22px;margin:4px 0 14px;text-align:left;transition:transform .15s}
+.wtoggle:hover{transform:translateY(-2px)}
+.wtoggle .ic{font-size:34px}
+.wtoggle b{display:block;font:800 24px Fraunces,Georgia,serif}
+.wtoggle .chev{font-size:26px;transition:transform .25s;color:var(--muted)}
+.wtoggle.open .chev{transform:rotate(180deg)}
+.wgrid[hidden]{display:none}
+.wgrid{animation:wsIn .25s ease-out;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:24px}
 .wcard{position:relative;padding:20px 14px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;cursor:pointer;transition:transform .15s,box-shadow .15s}
 .wcard:hover,.wcard:focus-visible{transform:translateY(-4px) rotate(-1deg);box-shadow:0 16px 30px -14px rgba(31,39,71,.45);outline:none}
 .wcard .we{font-size:64px;line-height:1.1;transition:transform .2s}
@@ -498,14 +505,15 @@ function vUnit(){
   <section class="games">${Object.entries(GAMES).map(([k,g])=>`
     <button class="card game ${k==='test'?'test':''}" data-game="${k}"><span class="ic">${g.ic}</span><b>${g.en}</b><span class="small">${g.tr}${k==='match'&&S.best.match[u.id]?` · Rekor ${S.best.match[u.id]} sn`:''}</span></button>`).join('')}
   </section>
-  <div class="sec-h"><h2>Word list</h2><span class="small">Karta tıkla, aç · 🔊 ile dinle · yeşil noktalar = ustalık</span></div>
-  <section class="wgrid">${u.words.map((w,i)=>wordCard(w,u.id,i)).join('')}</section>`;
+  <button class="card wtoggle ${WL_OPEN?'open':''}" id="wTog" aria-expanded="${WL_OPEN}" aria-controls="wGrid"><span class="ic">📖</span><span style="flex:1"><b>Word list</b><span class="small">${u.words.length} kelime · ${WL_OPEN?'kapatmak':'açmak'} için tıkla · kartlara tıklayınca da açılır</span></span><span class="chev">▾</span></button>
+  <section class="wgrid" id="wGrid" ${WL_OPEN?'':'hidden'}>${u.words.map((w,i)=>wordCard(w,u.id,i)).join('')}</section>`;
+  $('#wTog').onclick=()=>{WL_OPEN=!WL_OPEN;const b=$('#wTog'),g=$('#wGrid');g.hidden=!WL_OPEN;b.classList.toggle('open',WL_OPEN);b.setAttribute('aria-expanded',WL_OPEN);b.querySelector('.small').textContent=`${u.words.length} kelime · ${WL_OPEN?'kapatmak':'açmak'} için tıkla · kartlara tıklayınca da açılır`;if(WL_OPEN)g.scrollIntoView({behavior:'smooth',block:'nearest'})};
   document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>startGame(b.dataset.game,u.id));
 }
 const dotsH=w=>{const k=wk(w.w).k;return `<div class="dots">${[0,1,2].map(i=>`<i class="${i<k?'on':''}"></i>`).join('')}</div>`};
 function wordCard(w,uid,i){return `<div class="card wcard" role="button" tabindex="0" data-word="${uid}:${i}" aria-label="${esc(w.w)}">${dotsH(w)}<button class="spk" data-say="${esc(w.w)}" aria-label="Dinle">🔊</button><span class="we">${w.e}</span><span class="en">${esc(w.w)}</span><span class="hint">Aç 👆</span></div>`}
 function wordRow(w,uid,i){return `<div class="wrow" data-word="${uid}:${i}"><button class="spk" data-say="${esc(w.w)}" aria-label="Dinle">🔊</button><span class="we">${w.e}</span><div><span class="en" style="font-size:19px">${esc(w.w)}</span><span class="lv">${w.lv}</span><div class="small">${esc(w.s)}</div></div><div class="trc">${esc(w.tr)}</div>${dotsH(w)}</div>`}
-let WS=null;
+let WS=null,WL_OPEN=false;
 function openWord(uid,i){const u=unit(uid),n=u.words.length;i=(i+n)%n;WS={uid,i};const w=u.words[i];
   const sent=esc(w.s).replace(new RegExp('\\b('+w.w+')\\b','i'),'<mark>$1</mark>');
   $('#wsheet').innerHTML=`<div class="card ws" role="dialog" aria-modal="true" aria-label="${esc(w.w)}">
